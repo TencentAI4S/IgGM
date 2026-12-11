@@ -1,5 +1,5 @@
-# Copyright (c) 2024, Tencent Inc. All rights reserved.
-# Data: 2024/6/14 22:30
+# -*- coding: utf-8 -*-
+# Copyright (c) 2026, IgGM. All rights reserved.
 import torch
 import torch.nn.functional as F
 

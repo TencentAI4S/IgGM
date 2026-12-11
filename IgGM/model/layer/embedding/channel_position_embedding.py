@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# Copyright (c) 2024, Tencent Inc. All rights reserved.
+# Copyright (c) 2026, IgGM. All rights reserved.
 import torch
 import torch.nn as nn
 
@@ -33,7 +33,11 @@ class ChainRelativePositionEmbedding(nn.Module):
         asym_tns = asym_mat.to(torch.float32).unsqueeze(dim=2)  # L x L x 1
 
         # pair features - relative positional encodings
-        idxs_vec = torch.cat([torch.arange(seq_len, device=device) for _, seq_len in chn_infos], dim=0)
+        if chn_infos and isinstance(chn_infos[0], tuple):
+            chn_lens = [seq_len for _, seq_len in chn_infos]
+        else:
+            chn_lens = chn_infos
+        idxs_vec = torch.cat([torch.arange(seq_len, device=device) for seq_len in chn_lens], dim=0)
         ridx_mat = idxs_vec.view(-1, 1) - idxs_vec.view(1, -1)
         ridx_mat_clip = torch.clip(ridx_mat + self.ridx_max, min=0, max=(2 * self.ridx_max))
         ridx_mat_finl = torch.where(

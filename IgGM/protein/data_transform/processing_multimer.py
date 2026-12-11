@@ -1,5 +1,4 @@
-# Copyright (c) 2024, Tencent Inc. All rights reserved.
-# Data: 2024/6/5 17:19
+# Copyright (c) 2026, IgGM. All rights reserved.
 import torch
 
 from IgGM.utils.tensor import cdist
@@ -7,7 +6,7 @@ from ..prot_struct import ProtStruct
 
 
 def get_entity_ids(aa_seqs):
-    """Get entity IDs.
+    r"""Get entity IDs.
 
     Args:
         aa_seqs: list of amino-acid sequences, each of length L_i
@@ -24,7 +23,7 @@ def get_entity_ids(aa_seqs):
 
 
 def get_asym_ids(aa_seqs):
-    """Get asymmetric IDs.
+    r"""Get asymmetric IDs.
 
     Args:
         aa_seqs: list of amino-acid sequences, each of length L_i
@@ -40,7 +39,7 @@ def get_asym_ids(aa_seqs):
 
 
 def calc_ppi_sites(prot_data, chn_ids, dist_thres=10):
-    """Calculate PPI sites"""
+    """Calculate protein-protein interaction sites based on CA distance."""
 
     assert len(chn_ids) == 2
 

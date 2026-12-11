@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# Copyright (c) 2024, Tencent Inc. All rights reserved.
+# Copyright (c) 2026, IgGM. All rights reserved.
 import torch
 
 from .se3 import quat2rot, rot2quat
@@ -14,12 +14,10 @@ def update_se3_trans(quat_tns_old, trsl_tns_old, quat_tns_upd, trsl_tns_upd):
         quat_tns_upd: update terms of quaternion vectors of size N x L x 4
         trsl_tns_upd: update terms of translation vectors of size N x L x 3
 
-    Returns*
+    Returns:
         quat_tns_new: new quaternion vectors of size N x L x 4
         trsl_tns_new: new translation vectors of size N x L x 3
     """
-
-    # initialization
     n_smpls, n_resds, _ = quat_tns_old.shape
 
     # obtain previous rotation matrices and their update terms

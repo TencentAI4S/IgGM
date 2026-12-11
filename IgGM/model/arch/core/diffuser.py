@@ -1,9 +1,4 @@
-"""Protein diffusion model for amino-acid sequences & backbone structures.
-
-Notes:
-* For <RcsbMonoDataset>, it is guaranteed (by construction) that there is no non-standard residue
-    types in the amino-acid sequence.
-"""
+"""Protein diffusion model for amino-acid sequences & backbone structures."""
 
 import logging
 import random
@@ -85,7 +80,7 @@ class Diffuser:
         pmsk_vec_ligand = prot_data_orig['mask_ab']
 
 
-        # convert the original sequence & structure into Prob-Trsl-Rota parameters
+        # convert original sequence & structure into Prob-Trsl-Rota parameters
         prob_tns_orig, trsl_tns_orig, rota_tns_orig, fmsk_mat_orig = \
             ss2ptr([aa_seq_orig], cord_tns_orig, cmsk_mat_orig)
 
@@ -94,13 +89,13 @@ class Diffuser:
         prob_tns_pert = torch.matmul(prob_tns_orig, trmat_ac)
         prob_tns_pert = nn.functional.normalize(prob_tns_pert, p=1.0, dim=2)
         prob_tns_pert = torch.where(
-            pmsk_vec.view(-1 ,n_resds, 1).to(torch.bool), prob_tns_pert, prob_tns_orig)
+            pmsk_vec.view(-1, n_resds, 1).to(torch.bool), prob_tns_pert, prob_tns_orig)
 
         # perturb translation vectors
         alpha_bar = self.trsl_schedule.alphas_bar[idxs_step].to(device)
         trsl_tns_nois = torch.randn_like(trsl_tns_orig[0])
         trsl_tns_pert = torch.sqrt(alpha_bar) * trsl_tns_orig[0] + \
-                                  self.cord_scale * torch.sqrt(1.0 - alpha_bar) * trsl_tns_nois
+                        self.cord_scale * torch.sqrt(1.0 - alpha_bar) * trsl_tns_nois
         trsl_tns_pert = torch.where(
             pmsk_vec_ligand.view(n_resds, 1).to(torch.bool), trsl_tns_pert, trsl_tns_orig)
 
@@ -109,16 +104,16 @@ class Diffuser:
         rota_buf = self.rota_buf_list_fwd[idxs_step].to(device)
         idxs_buf = random.choices(range(self.rota_buf_size), k=n_resds)
         rota_tns_nois = rota_buf[idxs_buf]
-        rota_tns_pert= torch.bmm(
+        rota_tns_pert = torch.bmm(
             so3_scale(rota_tns_orig[0], torch.sqrt(alpha_bar)), rota_tns_nois)
         rota_tns_pert = torch.where(
             pmsk_vec_ligand.view(n_resds, 1, 1).to(torch.bool), rota_tns_pert, rota_tns_orig)
 
-        # convert Prob-Trsl-Rota parameters into amino-acid sequences & per-atom 3D coordinates
+        # convert Prob-Trsl-Rota parameters back to sequences & coordinates
         aa_seqs_pert, cord_tns_pert, cmsk_tns_pert = \
             ptr2ss(prob_tns_pert, trsl_tns_pert, rota_tns_pert, fmsk_mat_orig, stoc_seq=True)
 
-        # pack perturbed amino-acid sequences & backbone structures into a dict
+        # pack perturbed data into a dict
         prot_data_pert = {
             'step': [idxs_step],
             'seq-o': aa_seq_orig,
@@ -140,7 +135,7 @@ class Diffuser:
         return prot_data_pert
 
     def __build_trmat_list(self):
-        """Build a list of transition matrices."""
+        """Build a list of transition matrices for sequence perturbation."""
 
         # initialize basic transition matrices
         trmat_diag = torch.eye(self.n_tokns)
@@ -161,7 +156,7 @@ class Diffuser:
             self.trmat_list_ac.append(trmat_ac)
 
     def __build_igso3_list(self):
-        """Build a list of IGSO(3) distributions."""
+        """Build a list of IGSO(3) distributions for rotation perturbation."""
 
         # build IGSO(3) distributions for the forward process (x_{0} -> x_{t})
         logging.info('building forward IGSO(3) distributions ...')
@@ -184,6 +179,7 @@ class Diffuser:
             else:
                 rota_buf = self.igso3_buffer.sample(stdev.item(), self.rota_buf_size)
             self.rota_buf_list_bwd.append(rota_buf)
+
 
 class VarianceSchedule():
     """General variance schedule for DDPM training & sampling.
@@ -229,6 +225,7 @@ class VarianceSchedule():
 
         return obj
 
+
 class LinearSchedule(VarianceSchedule):
     """Linear variance schedule (as proposed in DDPM)."""
 
@@ -248,6 +245,7 @@ class LinearSchedule(VarianceSchedule):
         self.alphas = 1.0 - self.betas
         self.alphas_bar = torch.cumprod(self.alphas, 0)
         super().calc_vars()
+
 
 class CosineSchedule(VarianceSchedule):
     """Cosine variance schedule (as proposed in Improved DDPM)."""

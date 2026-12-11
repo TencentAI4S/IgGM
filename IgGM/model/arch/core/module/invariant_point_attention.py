@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# Copyright (c) 2024, Tencent Inc. All rights reserved.
+# Copyright (c) 2026, IgGM. All rights reserved.
 import numpy as np
 import torch
 from torch import nn
@@ -139,7 +139,14 @@ class InvariantPointAttention(nn.Module):
             ovp_tns.view(n_smpls, n_resds, self.n_heads, self.n_vpnts, 3)
             , dim=4)  # N x L x H x P_v
         shid_tns = torch.cat([op_tns, ov_tns, ovp_tns, ovp_tns_norm], dim=3)  # N x L x (H x D_h')
-        s = s + self.linear_s(shid_tns.view(n_smpls, n_resds, self.n_dims_shid))
+        # apply_trans / quat2rot produce fp32 intermediates (coords / quats stay
+        # in fp32 even when the rest of the module is bf16), which would mismatch
+        # the bf16 weight of self.linear_s. Cast to the linear weight dtype.
+        target_dtype = self.linear_s.weight.dtype
+        shid_in = shid_tns.view(n_smpls, n_resds, self.n_dims_shid)
+        if shid_in.dtype != target_dtype:
+            shid_in = shid_in.to(target_dtype)
+        s = s + self.linear_s(shid_in)
 
         # pass single features through a feed-forward network
         s = self.norm_1(self.drop_1(s))

@@ -171,57 +171,6 @@ def calc_intp_coeffs(alpha_bar_prev, alpha_bar_curr, has_noise):
     return theta, gamma
 
 
-def intp_prob_mat_dsct(prob_mat_init, prob_mat_curr, trmat_ac_prev, trmat_ac_curr):
-    """Interpolate between $x_0$ (prot_mat_init) and $x_{t}$ (prot_mat_curr) - discrete.
-
-    Args:
-    * prob_mat_init: initial probabilistic distributions ($x_{0}$) of size N x C
-    * prob_mat_curr: current probabilistic distributions ($x_{t}$) of size N x C
-    * trmat_ac_prev: previous accumulated transition matrix ($\bar{Q}_{t-1}$) of size C x C
-    * trmat_ac_curr: current accumulated transition matrix ($\bar{Q}_{t}$) of size C x C
-
-    Returns:
-    * prob_mat_prev: previous probabilistic distributions ($x_{t - 1}$) of size N x C
-
-    Reference:
-    * Austin et al., Structured Denoising Diffusion Models in Discrete State-Spaces.
-    """
-
-    # validate input tensors
-    assert prob_mat_init.ndim == 2
-    n_smpls, n_types = prob_mat_init.shape
-    assert list(prob_mat_curr.shape) == [n_smpls, n_types]
-    assert list(trmat_ac_prev.shape) == [n_types, n_types]
-    assert list(trmat_ac_curr.shape) == [n_types, n_types]
-    assert torch.all(simplex.check(prob_mat_init))
-    assert torch.all(simplex.check(prob_mat_curr))
-
-    # obtain the single-step transition matrix
-    trmat_st_curr = torch.linalg.solve(trmat_ac_prev, trmat_ac_curr)
-
-    # calculate probabilistic distributions for $x_{t - 1}$
-    is_onht = torch.all(torch.max(prob_mat_init, dim=1)[0] == 1.0)
-    prob_mat_pri = torch.sum(prob_mat_curr.unsqueeze(dim=2) * trmat_st_curr.T.unsqueeze(dim=0), dim=1)
-    if is_onht:
-        prob_mat_sec = torch.sum(prob_mat_init.unsqueeze(dim=2) * trmat_ac_prev.unsqueeze(dim=0), dim=1)
-        prob_mat_prev = prob_mat_pri * prob_mat_sec
-    else:  # sum over all the possible one-hot encodings
-        prob_mat_prev = torch.zeros_like(prob_mat_pri)  # for accumulation
-        for idx_type in range(n_types):
-            prob_mat_onht = torch.zeros_like(prob_mat_pri)
-            prob_mat_onht[:, idx_type] = 1.0
-            prob_mat_sec = torch.sum(prob_mat_onht.unsqueeze(dim=2) * trmat_ac_prev.unsqueeze(dim=0), dim=1)
-            prob_mat_tmp = prob_mat_pri * prob_mat_sec
-            prob_mat_tmp /= torch.sum(prob_mat_tmp, dim=1, keepdim=True)
-            prob_mat_prev += prob_mat_init[:, idx_type].unsqueeze(dim=1) * prob_mat_tmp
-
-    # normalize probabilistic distributions
-    prob_mat_prev = torch.clip(prob_mat_prev, min=0.0)
-    prob_mat_prev = nn.functional.normalize(prob_mat_prev, p=1.0, dim=1)
-
-    return prob_mat_prev
-
-
 def intp_mutual_seq(aa_seq_orig, aa_seq_pert, pmsk_vec,alpha_bar_prev, alpha_bar_curr, has_noise=False):
     # calculate probabilistic distributions for $x_{t - 1}$
     theta, gamma = calc_intp_coeffs(alpha_bar_prev, alpha_bar_curr, has_noise)
@@ -292,82 +241,6 @@ def calc_trsl_vec(cord_tns, cmsk_mat=None):
             cmsk_mat.unsqueeze(dim=2) * cord_tns, dim=(0, 1)) / (torch.sum(cmsk_mat) + eps)
 
     return trsl_vec
-
-def intp_trsl_mat(trsl_mat_init, trsl_mat_curr, alpha_bar_prev, alpha_bar_curr, has_noise=False):
-    """Interpolate between $x_0$ (trsl_mat_init) and $x_{t}$ (trsl_mat_curr).
-
-    Args:
-    * trsl_mat_init: initial translation vectors ($x_{0}$) of size N x 3
-    * trsl_mat_curr: current translation vectors ($x_{t}$) of size N x 3
-    * alpha_bar_prev: previous accumulated alpha coefficient ($\bar{\alpha}_{t-1}$)
-    * alpha_bar_curr: current accumulated alpha coefficient ($\bar{\alpha}_{t}$)
-    * has_noise: (optional) whether random noise is enabled (DDPM) or not (DDIM)
-
-    Returns:
-    * trsl_mat_prev: previous translation vectors ($x_{t - 1}$) of size N x 3
-
-    Reference:
-    * Song et al., Denoising Diffusion Implicit Models.
-
-    Notes:
-    * For interpolation between $x_{t}$ and ground-truth $x_{0}$, <has_noise> must be set to True.
-    * For interpolation between $x_{t}$ and predicted $\tilde{x}_{0}$, <has_noise> can be set to
-        either True for DDPM sampling or False for DDIM sampling.
-    """
-
-    # validate input tensors
-    assert trsl_mat_init.ndim == 2
-    n_smpls = trsl_mat_init.shape[0]
-    assert list(trsl_mat_init.shape) == [n_smpls, 3]
-    assert list(trsl_mat_curr.shape) == [n_smpls, 3]
-    assert alpha_bar_prev.numel() == 1
-    assert alpha_bar_curr.numel() == 1
-
-    # calculate translation vectors for $x_{t - 1}$
-    theta, gamma = calc_intp_coeffs(alpha_bar_prev, alpha_bar_curr, has_noise)
-    trsl_mat_prev = theta * trsl_mat_init + gamma * trsl_mat_curr
-
-    return trsl_mat_prev
-
-
-def intp_rota_tns(rota_tns_init, rota_tns_curr, alpha_bar_prev, alpha_bar_curr, has_noise=False):
-    """Interpolate between $x_0$ (rota_tns_init) and $x_{t}$ (rota_tns_curr).
-
-    Args:
-    * rota_tns_init: initial rotation matrices ($x_{0}$) of size N x 3 x 3
-    * rota_tns_curr: current rotation matrices ($x_{t}$) of size N x 3 x 3
-    * alpha_bar_prev: previous accumulated alpha coefficient ($\bar{\alpha}_{t-1}$)
-    * alpha_bar_curr: current accumulated alpha coefficient ($\bar{\alpha}_{t}$)
-    * has_noise: (optional) whether random noise is enabled (DDPM) or not (DDIM)
-
-    Returns:
-    * rota_tns_prev: previous rotation matrices ($x_{t - 1}$) of size N x 3 x 3
-
-    Reference:
-    * Leach et al., Denoising Diffusion Probabilistic Models on SO(3) for Rotational Alignment.
-
-    Notes:
-    * We believe that there is a typo in Eq. (9), where $\alpha_{t-1}$ should be $\alpha_{t}$.
-    * For interpolation between $x_{t}$ and ground-truth $x_{0}$, <has_noise> must be set to True.
-    * For interpolation between $x_{t}$ and predicted $\tilde{x}_{0}$, <has_noise> can be set to
-        either True for DDPM sampling or False for DDIM sampling.
-    """
-
-    # validate input tensors
-    assert rota_tns_init.ndim == 3
-    n_smpls = rota_tns_init.shape[0]
-    assert list(rota_tns_init.shape) == [n_smpls, 3, 3]
-    assert list(rota_tns_curr.shape) == [n_smpls, 3, 3]
-    assert alpha_bar_prev.numel() == 1
-    assert alpha_bar_curr.numel() == 1
-
-    # calculate rotation matrices for $x_{t - 1}$
-    theta, gamma = calc_intp_coeffs(alpha_bar_prev, alpha_bar_curr, has_noise)
-    rota_tns_init_scaled = so3_scale(rota_tns_init, theta)
-    rota_tns_curr_scaled = so3_scale(rota_tns_curr, gamma)
-    rota_tns_prev = torch.bmm(rota_tns_init_scaled, rota_tns_curr_scaled)
-
-    return rota_tns_prev
 
 def log_rmat(r_mat: torch.Tensor) -> torch.Tensor:
     skew_mat = (r_mat - r_mat.transpose(-1, -2))
@@ -704,7 +577,7 @@ class IGSO3Buffer():
     def load(self, path):
         """Load buffered rotational matrices from file."""
 
-        snapshot = torch.load(path, map_location='cpu')
+        snapshot = torch.load(path, map_location='cpu', weights_only=False)
         self.sigmas = snapshot['sigmas']
         self.buf_size = snapshot['buf_size']
         self.buf_list = snapshot['buf_list']

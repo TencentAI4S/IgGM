@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
-# Copyright (c) 2024, Tencent Inc. All rights reserved.
+# Copyright (c) 2026, IgGM. All rights reserved.
 import torch
 import torch.nn as nn
 
 from IgGM.model.layer import get_activation_fn, Linear
 
 
-# TODO: change to standord layernorm
 class LayerNorm(nn.Module):
+    """Custom LayerNorm with optional PB-relax scaling."""
     def __init__(self, d_model, eps=1e-5, pb_relax=False):
         super(LayerNorm, self).__init__()
         self.a_2 = nn.Parameter(torch.ones(d_model))
@@ -54,8 +54,7 @@ class MLP(nn.Module):
 
 
 class PairPredictor(nn.Module):
-    """predict distance map from pair features
-    """
+    """Predict distance map from pair features."""
     def __init__(self,
                  c_z,
                  bins=(37, 25, 25, 25),

@@ -1,17 +1,16 @@
 # -*- coding: utf-8 -*-
-# Copyright (c) 2024, Tencent Inc. All rights reserved.
+# Copyright (c) 2026, IgGM. All rights reserved.
 import torch
 from torch import nn
 
 from IgGM.protein import ProtStruct, ProtConverter, AtomMapper
 from IgGM.protein.prot_constants import N_ATOMS_PER_RESD, N_ANGLS_PER_RESD
 from IgGM.protein.utils import init_qta_params
-from .head import PLDDTHead, FrameAngleHead
+from .head import FrameAngleHead
 from .invariant_point_attention import InvariantPointAttention
 
 
 class StructureModule(nn.Module):
-    """The AlphaFold2 structure module."""
     """The AlphaFold2 structure module."""
 
     def __init__(
@@ -60,8 +59,27 @@ class StructureModule(nn.Module):
             decouple_angle=self.pred_schn,
         )
 
-        # PLddtNet - predict lDDT-CA scores
-        self.net['plddt'] = PLDDTHead(c_s=self.n_dims_sfea)
+    def enable_sidechain(self):
+        """Dynamically enable side-chain prediction.
+
+        Switches pred_schn from False to True. When the FrameAngleHead
+        already has decouple_angle=True (the default), the per-AA-type
+        AngleHead modules (angl_net) already exist, so only the atom_set
+        needs updating.
+        """
+        if self.pred_schn:
+            return  # already enabled
+
+        self.pred_schn = True
+        self.atom_set = 'fa'
+
+    def get_sidechain_params(self):
+        """Get side-chain prediction related parameters (AngleHead in angl_net)."""
+        params = []
+        for name, param in self.named_parameters():
+            if 'angl_net' in name:
+                params.append((name, param))
+        return params
 
     def forward(
             self, aa_seqs, sfea_tns, pfea_tns, encd_tns,
@@ -87,10 +105,6 @@ class StructureModule(nn.Module):
           > trsl: translation vectors of size N x L x 3
           > angl: torsion angle matrices of size N x L x K x 2
           > quat-u: update signal of quaternion vectors of size N x L x 4
-        * plddt_list: list of pLDDT scores, one per layer
-          > logit: raw classification logits of size N x L x 50
-          > plddt-r: per-residue predicted lDDT-Ca scores of size N x L
-          > plddt-c: full-chain predicted lDDT-Ca scores of size N
         * fram_tns_sc: final layer's side-chain local frames of size N x L x K x 4 x 3
 
         Note:
@@ -124,18 +138,28 @@ class StructureModule(nn.Module):
         else:
             quat_tns_init, trsl_tns_init = \
                 self.__init_fram_from_cord(aa_seqs, cord_tns_init, cmsk_tns_init)
+            # init_qta_params(mode='3d-cord') returns fp32 (driven by the input
+            # coord dtype and SVD numerics). Under bf16 / fp16 inference this
+            # would mismatch the IPA -> apply_trans -> linear_s weight dtype, so
+            # mirror the black-hole branch and cast to the module precision.
+            quat_tns_init = quat_tns_init.to(dtype).to(device)
+            trsl_tns_init = trsl_tns_init.to(dtype).to(device)
+
+        # precompute residue indices for efficient per-AA-type dispatch in FrameAngleHead
+        aa_seq_flat = ''.join(aa_seqs)  # concatenate all the sequences into one
+        resd_indices = FrameAngleHead.precompute_resd_indices(aa_seq_flat) if self.pred_schn else None
 
         # perform multiple forward passes
         quat_tns = quat_tns_init.detach().clone()
         trsl_tns = trsl_tns_init.detach().clone()
-        cord_list, param_list, plddt_list, fram_tns_sc = [], [], [], None
+        cord_list, param_list, fram_tns_sc = [], [], None
         for idx_lyr in range(n_lyrs):
             # perform a single forward pass
             quat_tns = quat_tns.detach()  # no gradient propagation
             sfea_tns = self.net['ipa'](sfea_tns, pfea_tns, quat_tns, trsl_tns)
             quat_tns, trsl_tns, angl_tns, quat_tns_upd = \
-                self.net['fa'](aa_seqs, sfea_tns, sfea_tns_init, encd_tns, quat_tns, trsl_tns)
-            plddt_dict = self.net['plddt'](sfea_tns.detach())
+                self.net['fa'](aa_seqs, sfea_tns, sfea_tns_init, encd_tns, quat_tns, trsl_tns,
+                               resd_indices=resd_indices)
 
             # replace motif residues' local frames
             if rmsk_vec_motf is not None:
@@ -168,9 +192,8 @@ class StructureModule(nn.Module):
             # record predictions from the current layer
             cord_list.append(cord_tns)
             param_list.append(param_dict)
-            plddt_list.append(plddt_dict)
 
-        return sfea_tns, cord_list, param_list, plddt_list, fram_tns_sc
+        return sfea_tns, cord_list, param_list, [], fram_tns_sc
 
     def __init_fram_from_cord(self, aa_seqs, cord_tns, cmsk_tns):
         """Initialize backbone local frames from initial 3D coordinates."""

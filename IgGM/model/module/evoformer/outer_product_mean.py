@@ -1,6 +1,4 @@
-# Copyright (c) 2024, Tencent Inc. All rights reserved.
-# Data: 2024/5/29 17:47
-
+# Copyright (c) 2026, IgGM. All rights reserved.
 import torch.nn as nn
 
 from IgGM.model.layer import LayerNorm, Linear

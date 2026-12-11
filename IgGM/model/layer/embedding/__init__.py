@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# Copyright (c) 2024, Tencent Inc. All rights reserved.
+# Copyright (c) 2026, IgGM. All rights reserved.
 from .position_embedding import SinusoidalPositionEmbedding
 from .relative_position_embedding import RelativePositionEmbedding
 from .struct_embedding import StructEncoder

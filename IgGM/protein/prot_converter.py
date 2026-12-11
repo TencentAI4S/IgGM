@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
-# Copyright (c) 2024, Tencent Inc. All rights reserved.
+# Copyright (c) 2026, IgGM. All rights reserved.
+"""Protein structure converter (coordinates <-> frames <-> torsion angles)."""
+
 from collections import defaultdict
 
 import numpy as np
@@ -10,8 +12,8 @@ from . import prot_constants as constants
 from .prot_struct import ProtStruct
 
 
-class ProtConverter():
-    """Protein structure converter."""
+class ProtConverter:
+    """Protein structure converter between coordinates, frames, and angles."""
 
     def __init__(self, cpu_only=True):
         self.cpu_only = cpu_only
@@ -475,17 +477,17 @@ class ProtConverter():
         return rot_tns, tsl_mat
 
     @classmethod
-    def atom37_to_atom14(self, aa_seq, cord37_tns, cmsk37_mat):  # pylint: disable=too-many-locals
-        """Convert 3D coordinates with atom37 to 3D coordinates with atom14.
+    def atom37_to_atom14(cls, aa_seq, cord37_tns, cmsk37_mat):  # pylint: disable=too-many-locals
+        """Convert atom37 coordinates to atom14 format.
 
         Args:
-            aa_seq: amino-acid sequence
-            cord37_tns: 3D coordinates of size L x 37 x 3
-            cmsk37_mat: 3D coordinates' validness masks of size L x 37
+            aa_seq: amino-acid sequence.
+            cord37_tns: 3D coordinates of size L x 37 x 3.
+            cmsk37_mat: coordinate validity masks of size L x 37.
 
         Returns:
-            cord14_tns: 3D coordinates of size L x 14 x 3
-            cmsk14_mat: 3D coordinates' validness masks of size L x 14
+            cord14_tns: 3D coordinates of size L x 14 x 3.
+            cmsk14_mat: coordinate validity masks of size L x 14.
         """
 
         np_aatype = np.array([constants.RESD_ORDER_WITH_X[resd] for resd in list(aa_seq)])
@@ -507,17 +509,17 @@ class ProtConverter():
         return cord14_tns, atom14_mask
 
     @classmethod
-    def atom14_to_atom37(self, aa_seq, cord14_tns, cmsk14_mat):
-        """Convert 3D coordinates with atom14 to 3D coordinates with atom37.
+    def atom14_to_atom37(cls, aa_seq, cord14_tns, cmsk14_mat):
+        """Convert atom14 coordinates to atom37 format.
 
         Args:
-            aa_seq: amino-acid sequence
-            cord14_tns: 3D coordinates of size L x 14 x 3
-            cmsk14_mat: 3D coordinates' validness masks of size L x 14
+            aa_seq: amino-acid sequence.
+            cord14_tns: 3D coordinates of size L x 14 x 3.
+            cmsk14_mat: coordinate validity masks of size L x 14.
 
         Returns:
-            cord37_tns: 3D coordinates of size L x 37 x 3
-            cmsk37_mat: 3D coordinates' validness masks of size L x 37
+            cord37_tns: 3D coordinates of size L x 37 x 3.
+            cmsk37_mat: coordinate validity masks of size L x 37.
         """
         np_aatype = np.array([constants.RESD_ORDER_WITH_X[resd] for resd in list(aa_seq)])
 

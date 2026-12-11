@@ -1,8 +1,12 @@
-# Copyright (c) 2024, Tencent Inc. All rights reserved.
+# Copyright (c) 2026, IgGM. All rights reserved.
+import logging
 import os
+
+logger = logging.getLogger(__name__)
 
 
 def get_mmseq_version(mmseqs='mmseqs'):
+    """Get the installed MMseqs2 version string."""
     version = os.popen(mmseqs).readlines()[5].split(':')[-1].strip()
     return version
 
@@ -29,7 +33,7 @@ class ColabSearch:
     ):
         self.mmseqs = mmseqs
         self.version = get_mmseq_version(self.mmseqs)
-        print('mmseqs version: {}'.format(self.version))
+        logger.info('mmseqs version: %s', self.version)
         self.num_threads = num_threads
         self.thread_params = f'--threads {self.num_threads}'
         self.base_dir = base
@@ -61,7 +65,6 @@ class ColabSearch:
         self.db1_seq_path = f'{self.db1_path}{SEQ}'
         self.db1_aln_path = f'{self.db1_path}{ALN}'
         self.db1_idx_path = f'{self.db1_path}{IDX}'
-        # assert os.path.exists(self.db1_seq_path), f'not exist msa search database: ({self.db1_path})'
         self.db2_path = db2_path
         self.db2_seq_path = f'{self.db2_path}/{SEQ}'
         self.db2_aln_path = f'{self.db2_path}/{ALN}'
@@ -123,7 +126,6 @@ class ColabSearch:
             f'{self.mmseqs} rmdb {self.res_dir}',
         ]
         if self.use_templates:
-            # assert os.path.exists(self.db2_path), f'not exist template search database: ({self.db2_path})'
             cmds.extend(
                 [
                     (
@@ -140,7 +142,6 @@ class ColabSearch:
             )
 
         if self.use_env:
-            # assert os.path.exists(self.db3_path), f'not exist mmseqs env search database: ({self.db3_path})'
             self.env_res_dir = f'{self.base_dir}/res_env'
             self.env_exp_dir = f'{self.base_dir}/res_env_exp'
             self.env_exp_realgin_dir = f'{self.base_dir}/res_env_exp_realign'
@@ -190,21 +191,17 @@ class ColabSearch:
         self.cmds = cmds
 
     def tsv2exprofiledb(self, src_dir, dst_dir=None):
+        """Convert TSV to expanded profile database."""
         dst_dir = dst_dir or src_dir
         os.system(f'{self.mmseqs} tsv2exprofiledb {src_dir} {dst_dir}')
-
-    @classmethod
-    def setup_database(cls, database_dir: str):
-        pass
 
     def __call__(self, *args, **kwargs):
         return self.run(*args, **kwargs)
 
     def run(self, query):
+        """Run the full MSA search pipeline for the given query FASTA."""
         createdb_cmd = f'{self.mmseqs} createdb {query} {self.qdb_dir}'
-        cmds = [
-            createdb_cmd,
-        ] + self.cmds
+        cmds = [createdb_cmd] + self.cmds
         for i, cmd in enumerate(cmds):
-            print(i, ' th: ', cmd)
+            logger.info('step %d: %s', i, cmd)
             os.system(cmd)

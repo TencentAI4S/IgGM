@@ -1,0 +1,27 @@
+# IgGM runtime dependencies (mirrors [project] dependencies in pyproject.toml).
+#
+# Use pyproject.toml as the single source of truth; this file exists for tools
+# that still expect a plain `requirements.txt` (e.g. some legacy CI scripts).
+#
+# Notes:
+#   * `anarci` (HMMER-backed antibody numbering) is a lazy import inside
+#     IgGM/deploy/base_designer.py and falls back to a heuristic if missing,
+#     so it is intentionally NOT listed here. Install via bioconda when needed.
+#   * `pyrosetta` is only used by `--relax`; install from RosettaCommons
+#     when needed. Listed in [project.optional-dependencies].relax instead.
+#   * `torch` is pulled from PyPI by default (CPU wheel). For a CUDA build,
+#     pass `--extra-index-url https://download.pytorch.org/whl/cu124`
+#     (or whichever CUDA your driver supports).
+
+torch>=2.0
+numpy
+scipy
+tqdm
+termcolor
+pyyaml
+ml-collections
+einops
+requests
+biopython
+openmm>=8.0
+pdbfixer>=1.9

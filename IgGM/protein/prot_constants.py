@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
-# Copyright (c) 2024, Tencent Inc. All rights reserved.
+# Copyright (c) 2026, IgGM. All rights reserved.
+"""Protein residue and atom constants used throughout IgGM."""
+
 from collections import OrderedDict
 
 import numpy as np
@@ -30,7 +32,7 @@ RESD_MAP_1TO3 = OrderedDict([
 
 RESD_MAP_3TO1 = {v: k for k, v in RESD_MAP_1TO3.items()}
 
-# note that order not compact with alphafold
+# NOTE: ordering differs from AlphaFold convention
 RESD_NAMES_1C = sorted(list(RESD_MAP_1TO3.keys()))
 RESD_NAMES_3C = sorted(list(RESD_MAP_1TO3.values()))
 RESD_NUM = len(RESD_NAMES_1C)  # := 20.
@@ -455,9 +457,9 @@ ANGL_INFOS_PER_RESD = {
     ],
 }
 
-# make atom14 mask
-restype_atom14_to_atom37 = []  # mapping (restype, atom14) --> atom37
-restype_atom37_to_atom14 = []  # mapping (restype, atom37) --> atom14
+# Derived mappings between atom14 and atom37 representations
+restype_atom14_to_atom37 = []  # (restype, atom14) -> atom37 index
+restype_atom37_to_atom14 = []  # (restype, atom37) -> atom14 index
 restype_atom14_mask = []
 
 for rt in RESD_NAMES_1C:
@@ -469,7 +471,7 @@ for rt in RESD_NAMES_1C:
     )
     restype_atom14_mask.append([(1.0 if name else 0.0) for name in atom_names])
 
-# Add dummy mapping for restype 'UNK'
+# Dummy mapping for unknown residue type
 restype_atom14_to_atom37.append([0] * 14)
 restype_atom37_to_atom14.append([0] * 37)
 restype_atom14_mask.append([0.0] * 14)

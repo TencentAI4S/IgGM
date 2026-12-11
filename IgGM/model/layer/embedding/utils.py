@@ -1,4 +1,7 @@
-"""Utility functions."""
+# -*- coding: utf-8 -*-
+# Copyright (c) 2026, IgGM. All rights reserved.
+"""Utility functions for embedding modules."""
+
 import torch
 
 from IgGM.protein import ProtStruct

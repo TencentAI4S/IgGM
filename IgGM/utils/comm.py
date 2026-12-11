@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# Copyright (c) 2024, Tencent Inc. All rights reserved.
+# Copyright (c) 2026, IgGM. All rights reserved.
 import hashlib
 import logging
 import random
@@ -9,34 +9,20 @@ from datetime import datetime
 
 
 def get_rand_str():
-    """Get a randomized string.
-    Returns:
-        rand_str: randomized string
-    """
-    timestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S.%f')
-    rand_val = random.random()
-    rand_str_raw = f'{timestamp}_{rand_val}'
-    rand_str = hashlib.md5(rand_str_raw.encode('utf-8')).hexdigest()
-
-    return rand_str
+    """Return an MD5 hash derived from current time and a random value."""
+    raw = f'{datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")}_{random.random()}'
+    return hashlib.md5(raw.encode('utf-8')).hexdigest()
 
 
 @contextmanager
 def all_logging_disabled(highest_level=logging.CRITICAL):
-    """
-    A context manager that will prevent any logging messages
-    triggered during the body from being processed.
+    """Context manager that disables logging messages within the block.
 
-    :param highest_level: the maximum logging level in use.
-        This would only need to be changed if a custom level greater than CRITICAL
-        is defined.
+    Args:
+        highest_level: maximum logging level to disable. Defaults to CRITICAL.
     """
-    # https://gist.github.com/simon-weber/7853144
-
     previous_level = logging.root.manager.disable
-
     logging.disable(highest_level)
-
     try:
         yield
     finally:

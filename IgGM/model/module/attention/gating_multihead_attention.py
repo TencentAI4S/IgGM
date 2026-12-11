@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# Copyright (c) 2024, Tencent Inc. All rights reserved.
+# Copyright (c) 2026, IgGM. All rights reserved.
 import logging
 from typing import Optional, Tuple, List
 
@@ -14,7 +14,7 @@ from IgGM.utils.tensor import permute_final_dims, flatten_final_dims
 try:
     from deepspeed.ops.deepspeed4science import DS4Sci_EvoformerAttention
 
-    logging.warning(f'using DS4Sci_EvoformerAttention')
+    logging.warning('using DS4Sci_EvoformerAttention')
 except ImportError:
     DS4Sci_EvoformerAttention = None
 

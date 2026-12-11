@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
-# Copyright (c) 2024, Tencent Inc. All rights reserved.
-# Data: 2023/7/31 15:32
+# Copyright (c) 2026, IgGM. All rights reserved.
 import logging
 import numbers
 from typing import Union, List, Tuple
@@ -105,3 +104,30 @@ class LayerNorm(nn.Module):
     def extra_repr(self) -> str:
         return '{normalized_shape}, eps={eps}, ' \
                'elementwise_affine={elementwise_affine}'.format(**self.__dict__)
+
+
+class AdaptiveLayerNorm(nn.Module):
+    """Adaptive Layer Normalization with condition input (alpha)."""
+
+    def __init__(self,
+                 dim,
+                 c_alpha=None,
+                 device=None,
+                 dtype=None):
+        factory_kwargs = {'device': device, 'dtype': dtype}
+        super(AdaptiveLayerNorm, self).__init__()
+        self.c_alpha = c_alpha or dim
+        self.dim = dim
+        self.norm1 = LayerNorm(self.dim, elementwise_affine=False, bias=False, **factory_kwargs)
+        self.norm2 = LayerNorm(self.c_alpha, bias=False, **factory_kwargs)
+
+        from .linear import Linear
+        self.linear1 = Linear(self.c_alpha, dim, **factory_kwargs)
+        self.linear2 = Linear(self.c_alpha, dim, bias=False, **factory_kwargs)
+
+    def forward(self, x, alpha):
+        x = self.norm1(x)
+        alpha = self.norm2(alpha)
+        x = self.linear1(alpha).sigmoid() * x + self.linear2(alpha)
+
+        return x

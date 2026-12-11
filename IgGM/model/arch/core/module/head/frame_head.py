@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# Copyright (c) 2024, Tencent Inc. All rights reserved.
+# Copyright (c) 2026, IgGM. All rights reserved.
 import torch
 import torch.nn as nn
 
@@ -18,8 +18,8 @@ class FrameHead(nn.Module):
         self.quat_dim = 4
         self.trans_dim = 3
         self.net = nn.ModuleDict()
-        self.net['linear-q'] = nn.Linear(self.c_s, self.quat_dim)
-        self.net['linear-t'] = nn.Linear(self.c_s, self.trans_dim)
+        self.net['linear_q'] = nn.Linear(self.c_s, self.quat_dim)
+        self.net['linear_t'] = nn.Linear(self.c_s, self.trans_dim)
 
     def forward(self, s, quat_tns_old, trsl_tns_old):
         """
@@ -34,14 +34,14 @@ class FrameHead(nn.Module):
             quat_tns_upd: update signals of quaternion vectors of size N x L x 4
         """
         # update quaternion & translation vectors
-        if s.dtype != self.net['linear-q'].weight.dtype:
-            s = s.to(self.net['linear-q'].weight.dtype)
-        if quat_tns_old.dtype != self.net['linear-q'].weight.dtype:
-            quat_tns_old = quat_tns_old.to(self.net['linear-q'].weight.dtype)
-        if trsl_tns_old.dtype != self.net['linear-t'].weight.dtype:
-            trsl_tns_old = trsl_tns_old.to(self.net['linear-t'].weight.dtype)
-        quat_tns_upd = self.net['linear-q'](s)
-        trsl_tns_upd = self.net['linear-t'](s)
+        if s.dtype != self.net['linear_q'].weight.dtype:
+            s = s.to(self.net['linear_q'].weight.dtype)
+        if quat_tns_old.dtype != self.net['linear_q'].weight.dtype:
+            quat_tns_old = quat_tns_old.to(self.net['linear_q'].weight.dtype)
+        if trsl_tns_old.dtype != self.net['linear_t'].weight.dtype:
+            trsl_tns_old = trsl_tns_old.to(self.net['linear_t'].weight.dtype)
+        quat_tns_upd = self.net['linear_q'](s)
+        trsl_tns_upd = self.net['linear_t'](s)
         quat_tns_new, trsl_tns_new = update_se3_trans(
             quat_tns_old, trsl_tns_old, quat_tns_upd, trsl_tns_upd)
 
@@ -73,8 +73,25 @@ class FrameAngleHead(nn.Module):  # pylint: disable=too-many-instance-attributes
             for resd_name in RESD_NAMES_1C:
                 self.angl_net[resd_name] = AngleHead(self.n_dims_sfcd, self.n_dims_hidd)
 
+    @staticmethod
+    def precompute_resd_indices(aa_seq):
+        """Precompute per-AA-type residue indices for efficient dispatch.
+
+        Args:
+            aa_seq: amino-acid sequence string
+
+        Returns:
+            dict mapping resd_name -> list of residue indices
+        """
+        indices = {}
+        for resd_name in RESD_NAMES_1C:
+            idxs = [idx for idx, name in enumerate(aa_seq) if name == resd_name]
+            if len(idxs) > 0:
+                indices[resd_name] = idxs
+        return indices
+
     def forward(self, aa_seq, sfea_tns, sfea_tns_init, encd_tns, quat_tns,
-                trsl_tns):
+                trsl_tns, resd_indices=None):
         """
         Args:
             aa_seq: amino-acid sequence
@@ -83,6 +100,7 @@ class FrameAngleHead(nn.Module):  # pylint: disable=too-many-instance-attributes
             encd_tns: positional encodings of size N x L x D_e
             quat_tns: old quaternion vectors of size N x L x 4
             trsl_tns: old translation vectors of size N x L x 3
+            resd_indices: (optional) precomputed per-AA-type residue indices dict
 
         Returns:
             quat_tns: new quaternion vectors of size N x L x 4
@@ -106,8 +124,13 @@ class FrameAngleHead(nn.Module):  # pylint: disable=too-many-instance-attributes
         else:
             angl_tns = torch.zeros(
                 (n_smpls, n_resds, N_ANGLS_PER_RESD, self.n_dims_angl), dtype=dtype, device=device)
-            for resd_name in RESD_NAMES_1C:
-                idxs = [idx for idx, name in enumerate(aa_seq) if name == resd_name]
+            indices = resd_indices if resd_indices is not None else {}
+            if resd_indices is None:
+                for resd_name in RESD_NAMES_1C:
+                    idxs = [idx for idx, name in enumerate(aa_seq) if name == resd_name]
+                    if len(idxs) != 0:
+                        indices[resd_name] = idxs
+            for resd_name, idxs in indices.items():
                 if len(idxs) != 0:
                     angl_tns[:, idxs] = \
                         self.angl_net[resd_name](sfcd_tns[:, idxs], sfcd_tns_init[:, idxs])

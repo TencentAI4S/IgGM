@@ -1,4 +1,6 @@
-"""The recycled embedding network for MSA features, pair features, and 3D structures."""
+# -*- coding: utf-8 -*-
+# Copyright (c) 2026, IgGM. All rights reserved.
+"""Recycled embedding network for MSA features, pair features, and 3D structures."""
 
 import torch
 from torch import nn
@@ -9,14 +11,13 @@ from IgGM.utils import cdist
 
 
 class RcEmbedNet(nn.Module):
-    """The recycled embedding network for MSA features, pair features, and 3D structures."""
+    """Recycled embedding network for MSA features, pair features, and 3D structures."""
 
     def __init__(
             self,
             n_dims_mfea=384,  # number of dimensions in MSA features
             n_dims_pfea=256,  # number of dimensions in pair features
         ):
-        """Constructor function."""
 
         super().__init__()
 
@@ -41,7 +42,6 @@ class RcEmbedNet(nn.Module):
         nn.init.zeros_(self.norm_p.weight)
         nn.init.zeros_(self.norm_p.bias)
         nn.init.zeros_(self.embed.weight)
-
 
     def forward(self, mfea_tns, pfea_tns, rc_inputs=None):
         """Perform the forward pass.

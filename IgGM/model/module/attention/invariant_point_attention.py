@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
-# Copyright (c) 2024, Tencent Inc. All rights reserved.
-# Data: 2023/11/1 21:52
+# Copyright (c) 2026, IgGM. All rights reserved.
 from typing import Optional
 
 import math
@@ -156,8 +155,8 @@ class InvariantPointAttention(nn.Module):
         return q_pts, k_pts, v_pts
 
     def _compute_pts_attn_weights(self, q_pts, k_pts):
-        """compute distance weight of q_pts and k_pts"""
-        # caculate distance of points
+        """Compute distance-based attention weights between query and key points."""
+        # calculate distance of points
         d = q_pts.unsqueeze(-4) - k_pts.unsqueeze(-5)
         attn_weights = sum(torch.unbind(d ** 2, dim=-1))  # [*, seq_len, seq_len, num_heads, num_pts]
         head_weights = F.softplus(self.head_weights).view(

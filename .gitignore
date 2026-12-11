@@ -1,0 +1,105 @@
+# ================================
+# Python
+# ================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Unit test / coverage
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+.hypothesis/
+.pytest_cache/
+
+# ================================
+# Jupyter / IPython
+# ================================
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/*
+profile_default/
+ipython_config.py
+
+# ================================
+# Virtual environments
+# ================================
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# ================================
+# IDE / Editor
+# ================================
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ================================
+# Project-specific (IgGM)
+# ================================
+# Model checkpoints (large binary files)
+checkpoints
+
+# Generated outputs
+outputs/
+
+# Experiment-specific scripts, notebooks and run logs
+# (project-specific stuff lives under experiments/<project>/ and is
+#  intentionally not part of the open-source release)
+experiments/
+
+# Generated structures and data files
+*.cif
+*.pdb
+!examples/**/*.pdb
+!examples/**/*.cif
+
+# Generated notebooks artifacts
+*_executed.ipynb
+
+# Temporary / scratch files
+*.tmp
+gpcr_tmp.csv
+
+# Logs
+*.log
+logs/
+

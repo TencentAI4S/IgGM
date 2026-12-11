@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
-# Copyright (c) 2024, Tencent Inc. All rights reserved.
-# Data: 2023/7/21 19:20
+# Copyright (c) 2026, IgGM. All rights reserved.
 from typing import Tuple
 
 import math

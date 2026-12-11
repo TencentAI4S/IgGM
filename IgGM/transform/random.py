@@ -1,10 +1,8 @@
 # -*- coding: utf-8 -*-
-# Copyright (c) 2024, Tencent Inc. All rights reserved.
-# Data: 2023/7/21 19:35
+# Copyright (c) 2026, IgGM. All rights reserved.
 from typing import Optional, Union, Tuple, List
 
 import torch
-import torch.nn.functional as F
 
 from .math import _copysign
 from .rotation_conversions import quaternion_to_matrix
@@ -157,7 +155,7 @@ def identity_quaternions(batch_dims: Union[Tuple, List, int],
     return quaternions
 
 
-def identity_translatins(batch_dims: Union[Tuple, List, int],
+def identity_translations(batch_dims: Union[Tuple, List, int],
                          dtype: Optional[torch.dtype] = None,
                          device: Optional[torch.device] = None,
                          requires_grad: bool = False):

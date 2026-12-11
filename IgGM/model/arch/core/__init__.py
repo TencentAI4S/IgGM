@@ -1,4 +1,3 @@
-# Copyright (c) 2024, Tencent Inc. All rights reserved.
-# Data: 2024/6/4 16:49
+# Copyright (c) 2026, IgGM. All rights reserved.
 from .ppi_model import PPIModel
 

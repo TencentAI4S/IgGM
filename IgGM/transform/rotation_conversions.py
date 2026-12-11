@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
-# Copyright (c) 2024, Tencent Inc. All rights reserved.
-# Data: 2023/7/21 19:24
+# Copyright (c) 2026, IgGM. All rights reserved.
 import torch
 import torch.nn.functional as F
 
@@ -89,17 +88,9 @@ def matrix_to_quaternion(matrix):
     # we produce the desired quaternion multiplied by each of r, i, j, k
     quat_by_rijk = torch.stack(
         [
-            # pyre-fixme[58]: `**` is not supported for operand types `Tensor` and
-            #  `int`.
             torch.stack([q_abs[..., 0] ** 2, m21 - m12, m02 - m20, m10 - m01], dim=-1),
-            # pyre-fixme[58]: `**` is not supported for operand types `Tensor` and
-            #  `int`.
             torch.stack([m21 - m12, q_abs[..., 1] ** 2, m10 + m01, m02 + m20], dim=-1),
-            # pyre-fixme[58]: `**` is not supported for operand types `Tensor` and
-            #  `int`.
             torch.stack([m02 - m20, m10 + m01, q_abs[..., 2] ** 2, m12 + m21], dim=-1),
-            # pyre-fixme[58]: `**` is not supported for operand types `Tensor` and
-            #  `int`.
             torch.stack([m10 - m01, m20 + m02, m21 + m12, q_abs[..., 3] ** 2], dim=-1),
         ],
         dim=-2,
@@ -502,17 +493,4 @@ def matrix_to_rotation_6d(x: torch.Tensor) -> torch.Tensor:
     return torch.flatten(x[..., :2, :], -2, -1)
 
 
-def to_matrix(rotation):
-    """any rotation representatin to rotation matrix"""
-    if rotation.c == 2:
-        assert rotation.shape[-1] in (3, 4, 6), f"only suport 3d or 4d quaternion vector or ortho6d"
-        if rotation.shape[-1] in (3, 4):
-            rotation = quaternion_to_matrix(rotation)
-        else:
-            rotation = rotation_6d_to_matrix(rotation)
-    elif rotation.c == 3:
-        assert rotation.shape[-2:] == (3, 3), f"only suport 3x3 matrix"
-    else:
-        raise f"can not covert to ration with shape: {rotation.shape}"
 
-    return rotation

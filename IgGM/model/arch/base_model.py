@@ -1,5 +1,4 @@
-# Copyright (c) 2024, Tencent Inc. All rights reserved.
-# Data: 2024/6/7 14:39
+# Copyright (c) 2026, IgGM. All rights reserved.
 import logging
 
 import torch
@@ -12,12 +11,12 @@ from IgGM.config import get_config
 class BaseModel(nn.Module):
 
     def __init__(self, activation_checkpoint_fn=None):
-        super(BaseModel, self).__init__()
+        super().__init__()
         self.activation_checkpoint = False
         if activation_checkpoint_fn is None:
             self.activation_checkpoint_fn = checkpoint
         else:
-            self.activation_checkpoint = activation_checkpoint_fn
+            self.activation_checkpoint_fn = activation_checkpoint_fn
 
     @classmethod
     def from_config(cls, cfg):
@@ -25,7 +24,7 @@ class BaseModel(nn.Module):
 
     @classmethod
     def restore(cls, path, config=None):
-        state = torch.load(path, map_location='cpu')
+        state = torch.load(path, map_location='cpu', weights_only=False)
         config = get_config()
         config.update(state['config'])
         logging.info(config)

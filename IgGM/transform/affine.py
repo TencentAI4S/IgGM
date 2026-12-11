@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
-# Copyright (c) 2024, Tencent Inc. All rights reserved.
-# Data: 2023/11/7 21:13
+# Copyright (c) 2026, IgGM. All rights reserved.
 from __future__ import annotations
 
 from typing import Tuple, Any, Sequence, Callable, Optional
@@ -8,7 +7,7 @@ from typing import Tuple, Any, Sequence, Callable, Optional
 import torch
 import torch.nn.functional as F
 
-from .random import (identity_matrix, identity_quaternions, identity_translatins,
+from .random import (identity_matrix, identity_quaternions, identity_translations,
                      random_rotations, random_quaternions, random_translations)
 from .rotation_conversions import (rotation_6d_to_matrix, quaternion_to_matrix, matrix_to_quaternion,
                                    quaternion_multiply, quaternion_invert, euler_angles_to_matrix)
@@ -711,7 +710,7 @@ class Rigid:
                 batch_dims, dtype, device, requires_grad,
             )
         elif trans is None:
-            trans = identity_translatins(
+            trans = identity_translations(
                 batch_dims, dtype, device, requires_grad,
             )
 
@@ -750,7 +749,7 @@ class Rigid:
         """
         return Rigid(
             Rotation.identity(shape, dtype, device, requires_grad, fmt=fmt),
-            identity_translatins(shape, dtype, device, requires_grad),
+            identity_translations(shape, dtype, device, requires_grad),
         )
 
     @staticmethod

@@ -1,0 +1,52 @@
+# =============================================================================
+# Files excluded from the Docker build context.
+# Keep this list aligned with .gitignore so we don't ship large or local-only
+# artefacts into the image.
+# =============================================================================
+
+# Version control
+.git
+.gitignore
+.gitattributes
+
+# Python bytecode / caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.env
+.venv
+env/
+venv/
+
+# IDE / editor / OS
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Jupyter
+.ipynb_checkpoints/
+*_executed.ipynb
+
+# Project-specific large / local artefacts
+checkpoints/
+outputs/
+logs/
+*.log
+*.tmp
+
+# Docker artefacts (avoid recursive copy)
+docker/
+Dockerfile*
+
+# Documentation media (not needed at runtime)
+docs/*.png
+docs/*.gif

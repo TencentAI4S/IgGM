@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
-# Copyright (c) 2024, Tencent Inc. All rights reserved.
+# Copyright (c) 2026, IgGM. All rights reserved.
+"""Lightweight registry for module / function lookup by name."""
+
 import logging
 import sys
 from functools import partial
@@ -12,75 +14,60 @@ logger = logging.getLogger(__file__)
 
 def _register_generic(module_dict, module_name, module):
     if module_name in module_dict:
-        logger.warning(f'exist moudle: {module_name}, override it with new moudle: {module.__name__}')
-
+        logger.warning(
+            'overriding existing module %s with %s',
+            module_name, module.__name__)
     module_dict[module_name] = module
 
 
 def get_registry(name):
-    reg = GLOBAL_REGISTRY.get(name, None)
+    """Return the registry registered under `name`, or None if missing."""
+    reg = GLOBAL_REGISTRY.get(name)
     if reg is None:
-        print(f'not registry named: {name}', file=sys.stderr)
-
+        print(f'no registry named: {name}', file=sys.stderr)
     return reg
 
 
 class Registry(dict):
-    """
-    registry helper，
-    Eg. creeting a registry:
-        some_registry = Registry({'default': default_module})
+    """Name -> module mapping with decorator-based registration.
 
-    1): normal way is just calling register function:
+    Examples:
+        registry = Registry({'default': default_module})
+
+        # Plain registration
+        registry.register('foo', foo)
+
+        # As decorator
+        @registry.register('foo')
+        @registry.register('foo_alias')
         def foo():
             ...
-        some_registry.register('foo_module', foo)
 
-    2): used as decorator when declaring the module:
-        @some_registry.register('foo_module')
-        @some_registry.register('foo_modeul_nickname')
-        def foo():
-            ...
-
-    get register moudule, eg:
-        f = some_registry['foo_modeul']
+        # Lookup
+        fn = registry['foo']
     """
 
     def __init__(self, name='registry', *args, **kwargs):
-        super(Registry, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.name = name
         GLOBAL_REGISTRY[name] = self
 
     @classmethod
     def get_registry(cls, name):
-        reg = GLOBAL_REGISTRY.get(name, None)
-        if reg is None:
-            print(f'not registry named: {name}', file=sys.stderr)
-
-        return reg
+        return get_registry(name)
 
     def register(self, module_name=None, module=None, *args, **kwargs):
-        """register decorator
-        Args:
-            module_name: str
-            module： function
-        """
-
-        # register function
+        """Register a module by name. Usable directly or as a decorator."""
         if module is not None:
-            if len(kwargs):
+            if kwargs:
                 module = partial(module, *args, **kwargs)
             _register_generic(self, module_name, module)
-
             return
 
-        # register class
         def register_fn(fn):
             name = module_name if module_name else fn.__name__
-            if len(kwargs):
-                fn = partial(fn, *args, **kwargs)
-            _register_generic(self, name, fn)
-
+            target = partial(fn, *args, **kwargs) if kwargs else fn
+            _register_generic(self, name, target)
             return fn
 
         return register_fn

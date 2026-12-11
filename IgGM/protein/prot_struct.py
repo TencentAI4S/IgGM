@@ -1,15 +1,20 @@
 # -*- coding: utf-8 -*-
-# Copyright (c) 2024, Tencent Inc. All rights reserved.
+# Copyright (c) 2026, IgGM. All rights reserved.
+"""Protein structure representation (coordinates, frames, torsion angles)."""
+
 import logging
 
 import numpy as np
 import torch
 
 from IgGM.transform import quat2rot
-from IgGM.utils import cdist
+from IgGM.utils.tensor import cdist
 from .parser import PdbParser
-from .prot_constants import (RESD_NAMES_3C, RESD_MAP_1TO3, ATOM_NAMES_PER_RESD, ATOM_INFOS_PER_RESD,
-                             ANGL_INFOS_PER_RESD, N_ATOMS_PER_RESD, N_ANGLS_PER_RESD)
+from .prot_constants import (
+    RESD_NAMES_3C, RESD_MAP_1TO3, ATOM_NAMES_PER_RESD,
+    ATOM_INFOS_PER_RESD, ANGL_INFOS_PER_RESD,
+    N_ATOMS_PER_RESD, N_ANGLS_PER_RESD,
+)
 
 
 class ProtStruct:
@@ -45,10 +50,8 @@ class ProtStruct:
         """Initialize the protein structure from FASTA & PDB files.
 
         Args:
-        * fas_fpath: path to the FASTA file
-        * pdb_fpath: path to the PDB file
-
-        Returns: n/a
+            fas_fpath: path to the FASTA file.
+            pdb_fpath: path to the PDB file.
         """
 
         # initialization
@@ -67,11 +70,9 @@ class ProtStruct:
         """Initialize the protein structure from 3D coordinates.
 
         Args:
-        * aa_seq: amino-acid sequence
-        * cord_tns: per-atom 3D coordinates of size L x M x 3
-        * cmsk_mat: per-atom 3D coordinates' validness masks of size L x M
-
-        Returns: n/a
+            aa_seq: amino-acid sequence.
+            cord_tns: per-atom 3D coordinates of size L x M x 3.
+            cmsk_mat: per-atom coordinate validity masks of size L x M.
         """
 
         # initialization
@@ -237,12 +238,7 @@ class ProtStruct:
             rmsk_vec.view(-1, 1, 1, 1), self.fram_tns_sc, fram_tns_sc_alt)
 
     def summarize(self):
-        """Summarize the data availability of various aspect in the protein structure.
-
-        Args: n/a
-
-        Returns: n/a
-        """
+        """Log a summary of data availability in this protein structure."""
 
         # data availability
         logging.info('full-atom coordinates: %s', self.has_cord_fa)
@@ -337,12 +333,13 @@ class ProtStruct:
         return atom_tns_sel
 
     @classmethod
-    def get_cmsk_vld(cls, aa_seq, device):
+    def get_cmsk_vld(cls, aa_seq, device, full_atom=False):
         """Get per-atom valid-or-not masks from amino-acid sequence.
 
         Args:
         * aa_seq: amino-acid sequence
         * device: computational device to place <cmsk_mat>
+        * full_atom: if True, mark all atoms valid (for side-chain output)
 
         Returns:
         * cmsk_mat: per-atom valid-or-not masks of size L x M
@@ -350,15 +347,23 @@ class ProtStruct:
 
         # initialization
         n_resds = len(aa_seq)
-        atom_names_vld = ['N', 'CA', 'C']
+        if full_atom:
+            atom_names_vld = None  # mark all atoms valid
+        else:
+            atom_names_vld = ['N', 'CA', 'C']
         # generate per-atom valid-or-not masks
         cmsk_mat = torch.zeros((n_resds, N_ATOMS_PER_RESD), dtype=torch.int8, device=device)
         for idx_resd, resd_name_1c in enumerate(aa_seq):
             resd_name_3c = RESD_MAP_1TO3[resd_name_1c]
             atom_names = ATOM_NAMES_PER_RESD[resd_name_3c]
-            for atom_name in atom_names_vld:
-                idx_atom = atom_names.index(atom_name)
-                cmsk_mat[idx_resd, idx_atom] = 1
+            if atom_names_vld is None:
+                for atom_name in atom_names:
+                    idx_atom = atom_names.index(atom_name)
+                    cmsk_mat[idx_resd, idx_atom] = 1
+            else:
+                for atom_name in atom_names_vld:
+                    idx_atom = atom_names.index(atom_name)
+                    cmsk_mat[idx_resd, idx_atom] = 1
 
         return cmsk_mat
 

@@ -1,9 +1,6 @@
-"""Structure encoder.
-
-Notes:
-* This encoder utilitizes a similar strategy for extracting inter-residue pairwise information from
-    per-atom 3D coordinates as in <RcEmbedNet>.
-"""
+# -*- coding: utf-8 -*-
+# Copyright (c) 2026, IgGM. All rights reserved.
+"""Structure encoder using pairwise distance binning (similar to RcEmbedNet)."""
 
 import torch
 from torch import nn
@@ -12,10 +9,9 @@ from IgGM.utils import cdist
 
 
 class StructEncoder(nn.Module):
-    """Structure encoder."""
+    """Structure encoder using pairwise CA distance binning."""
 
     def __init__(self, n_dims):
-        """Constructor function."""
 
         super().__init__()
 
@@ -30,7 +26,6 @@ class StructEncoder(nn.Module):
 
         # build an embedding layer
         self.embed = nn.Embedding(self.n_bins, self.n_dims)
-
 
     def forward(self, cord_tns, cmsk_tns):
         """Perform the forward pass.

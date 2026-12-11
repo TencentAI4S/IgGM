@@ -1,0 +1,22 @@
+# Extra files required by the source distribution (sdist); the wheel includes
+# .py files under IgGM/** automatically.
+include README.md
+include README-zh.md
+include README-pypi.md
+include LICENSE
+include requirements.txt
+include pyproject.toml
+recursive-include IgGM *.py *.yaml *.yml *.json *.txt *.fasta
+# Exclude bulky directories
+prune docs
+prune docker
+prune outputs
+prune pdbs
+prune scripts
+prune experiments
+prune examples
+prune skill
+prune .pytest_cache
+prune IgGM.egg-info
+global-exclude *.pyc
+global-exclude __pycache__

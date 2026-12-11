@@ -1,0 +1,175 @@
+# =============================================================================
+# IgGM: PEP 621 standard metadata
+#
+# Single source of truth for project metadata (the legacy setup.py / setup.cfg
+# have been retired).
+#
+# Local build (run from the repository root):
+#   pip install --upgrade build
+#   python -m build              # writes dist/IgGM-<version>-py3-none-any.whl
+#                                #        dist/IgGM-<version>.tar.gz
+#
+# Local editable install (development mode):
+#   pip install -e .
+#
+# Publish to public PyPI (via twine; credentials from the TWINE_PASSWORD
+# environment variable or ~/.pypirc):
+#   pip install --upgrade twine
+#   twine upload dist/*
+#
+# Once published, install directly with:
+#   pip install IgGM
+# =============================================================================
+
+[build-system]
+# setuptools >= 64 is required for full PEP 660 editable support
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+# -----------------------------------------------------------------------------
+# Project metadata (PEP 621)
+# -----------------------------------------------------------------------------
+[project]
+name = "IgGM"
+version = "1.5.4"
+description = "IgGM: A generative foundation model for antibody sequence and structure co-design"
+readme = { file = "README-pypi.md", content-type = "text/markdown" }
+license = { text = "MIT" }
+requires-python = ">=3.9"
+authors = [
+    { name = "Rubo Wang" },
+]
+keywords = [
+    "bioinformatics",
+    "antibody",
+    "protein-design",
+    "iggm",
+    "structure-prediction",
+    "diffusion",
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX :: Linux",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+
+# -----------------------------------------------------------------------------
+# Runtime dependencies
+#
+# Design principles (aligned with the imports in the source tree):
+#   1) Any package imported at the top level of IgGM/ that has a usable wheel on
+#      PyPI is listed here. After `pip install IgGM`,
+#      `from IgGM.deploy import AbDesigner` must work out of the box.
+#   2) Packages that cannot be installed reliably from PyPI (tightly coupled to
+#      C++/CUDA/HMMER, or commercially licensed) are declared only under
+#      [project.optional-dependencies] as documentation and must be provisioned
+#      explicitly by the deployment layer (conda / docker):
+#        - abnumber / anarci depend on HMMER (a C program) and are available
+#          only via bioconda. In the IgGM source, anarci is a lazy import
+#          wrapped in try/except ImportError and falls back to heuristic CDR
+#          detection when missing, so it is not a hard dependency.
+#        - pyrosetta is a commercial wheel needed only for --relax (lazy
+#          import).
+#
+# Note: torch is pulled from PyPI as a CPU wheel by default (~750 MB). For a
+#     GPU wheel, add --extra-index-url
+#     https://download.pytorch.org/whl/cu124 (choose the CUDA version that
+#     matches your driver).
+# -----------------------------------------------------------------------------
+dependencies = [
+    # Deep learning core
+    "torch>=2.0",
+    # Scientific computing
+    "numpy",
+    "scipy",
+    # Engineering essentials
+    "tqdm",
+    "termcolor",
+    "pyyaml",
+    "ml-collections",
+    "einops",
+    "requests",
+    # Structural biology
+    "biopython",
+    # OpenMM stack: imported at the top level of IgGM/protein/pdb_fixer.py.
+    # Official manylinux wheels have been available on PyPI since openmm 8.x,
+    # so pip can install them directly. If openmm/pdbfixer are already installed
+    # via conda-forge, pip detects them and skips reinstallation.
+    "openmm>=8.0",
+    "pdbfixer>=1.9",
+]
+
+[project.optional-dependencies]
+# The --relax subcommand requires PyRosetta (commercial license); declared here
+# for documentation only. In the IgGM source, pyrosetta is imported lazily
+# inside functions, so it is never loaded unless --relax is used. PyRosetta
+# must be installed from the RosettaCommons private source; this entry is a
+# placeholder.
+relax = [
+    "pyrosetta",
+]
+dev = [
+    "pytest>=7.0",
+    "build>=1.0",
+    "twine>=4.0",
+]
+
+[project.urls]
+Homepage      = "https://iggm.rubo.wang"
+Repository    = "https://github.com/TencentAI4S/IgGM"
+"Bug Tracker" = "https://github.com/TencentAI4S/IgGM/issues"
+
+# -----------------------------------------------------------------------------
+# Console entry points (available on PATH after pip install)
+#
+#   iggm                    main entry point (design / fold / other subcommands)
+#   iggm-expand-cdr         expand single-X CDR placeholders in a template FASTA
+#                           into IgGM-ready masked FASTA
+#   iggm-epitope-convert    convert PDB residue annotation IDs into the 1-based
+#                           contiguous indices expected by design.py --epitope
+#
+# The latter two CLIs also keep ``scripts/expand_cdr.py`` /
+# ``scripts/pdb_epitope_converter.py`` as compatibility shims (available only in
+# a source checkout). New code should prefer the console entry points or import
+# directly from ``IgGM.designio``.
+# -----------------------------------------------------------------------------
+[project.scripts]
+iggm = "IgGM.runner.cli:main"
+iggm-expand-cdr = "IgGM.designio.expand_cdr:main"
+iggm-epitope-convert = "IgGM.designio.epitope:main"
+
+# -----------------------------------------------------------------------------
+# setuptools configuration
+# -----------------------------------------------------------------------------
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+# Package only the IgGM top-level package; explicitly exclude examples /
+# experiments / scripts / docs / legacy subdirectories
+include = ["IgGM*"]
+exclude = [
+    "docs*",
+    "docker*",
+    "examples*",
+    "experiments*",
+    "outputs*",
+    "pdbs*",
+    "scripts*",
+    "skill*",
+    "tests*",
+]
+
+[tool.setuptools.package-data]
+IgGM = [
+    "**/*.yaml",
+    "**/*.yml",
+    "**/*.json",
+    "**/*.txt",
+    # bundled VHH / Fab framework templates used by IgGM.designio
+    "**/*.fasta",
+]

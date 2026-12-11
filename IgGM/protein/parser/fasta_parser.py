@@ -1,5 +1,4 @@
-# Copyright (c) 2024, Tencent Inc. All rights reserved.
-# Data: 2024/6/5 17:08
+# Copyright (c) 2026, IgGM. All rights reserved.
 import gzip
 import os
 from collections import OrderedDict
@@ -61,7 +60,7 @@ def parse_fasta_string(fasta_string, to_dict=False):
             continue  # Skip blank lines.
         sequences[index] += line
 
-    assert len(sequences) == len(ids), f"unvalid fasta file"
+    assert len(sequences) == len(ids), "invalid fasta file"
 
     if to_dict:
         return OrderedDict(zip(ids, sequences))
